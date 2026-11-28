@@ -69,6 +69,11 @@ fn main() {
 }
 ```
 
+The prebuilt TDLib of `download-tdlib` is always the version above, with its bundled `tl/api.tl`.
+Prebuilt libraries of newer TDLib versions are not published; if your code needs a newer TDLib,
+build it from source and use `local-tdlib` or `pkg-config`, which generate the API from the schema of that TDLib.
+With `download-tdlib` the build warns if `TDLIB_RS_TL_FILE` overrides the schema, as it then does not match the downloaded library.
+
 ### local-tdlib
 
 `local-tdlib` require you to have the `tdlib` compiled and installed in a prefix (for example with `cmake --install`), and the following variables exported, for example in the `.bashrc` file:
