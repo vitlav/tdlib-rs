@@ -15,6 +15,10 @@ use tdlib_rs_gen::generate_rust_code;
 use tdlib_rs_parser::parse_tl_file;
 use tdlib_rs_parser::tl::Definition;
 
+#[cfg(feature = "local-tdlib")]
+#[path = "src/local_tdlib.rs"]
+mod local_tdlib;
+
 #[allow(dead_code)]
 #[cfg(not(any(feature = "docs", feature = "pkg-config")))]
 /// The version of the TDLib library.
@@ -44,22 +48,34 @@ fn load_tl(file: &str) -> std::io::Result<Vec<Definition>> {
 /// generated API has to match the schema of the linked library exactly.
 /// The schema is chosen in the following order:
 /// - the file in the `TDLIB_RS_TL_FILE` environment variable;
-/// - for the system TDLib found with pkg-config, the file in the
-///   `tl_schema` variable of the `tdjson` package, if the package sets it,
-///   or else the bundled `tl/api_<tdjson version>.tl`;
+/// - for the system TDLib found with pkg-config or the TDLib in
+///   `LOCAL_TDLIB_PATH`: the file in the `tl_schema` variable of its `tdjson`
+///   pkg-config package, if the package sets it, or else the bundled
+///   `tl/api_<tdjson version>.tl`;
 /// - the bundled `tl/api.tl` of the TDLib version the crate is released
-///   with, when TDLib is downloaded or provided locally.
-fn tl_file(tdjson_version: Option<&str>) -> String {
+///   with, when TDLib is downloaded, or when the version of the TDLib in
+///   `LOCAL_TDLIB_PATH` cannot be found.
+fn tl_file(tdjson_version: Option<&str>, tl_schema: Option<String>) -> String {
     if let Ok(file) = env::var("TDLIB_RS_TL_FILE") {
         return file;
     }
     let Some(version) = tdjson_version else {
+        #[cfg(feature = "local-tdlib")]
+        println!(
+            "cargo:warning=tdlib-rs: cannot find the version of the TDLib in LOCAL_TDLIB_PATH \
+             (no lib/pkgconfig/tdjson.pc and no lib/cmake/Td/TdConfigVersion.cmake), \
+             assuming TDLib {TDLIB_VERSION}; set TDLIB_RS_TL_FILE to the schema of that TDLib \
+             if it is another version"
+        );
         return "tl/api.tl".to_string();
     };
     #[cfg(feature = "pkg-config")]
-    if let Ok(file) = pkg_config::get_variable("tdjson", "tl_schema")
-        && !file.is_empty()
-    {
+    let tl_schema = tl_schema.or_else(|| {
+        pkg_config::get_variable("tdjson", "tl_schema")
+            .ok()
+            .filter(|file| !file.is_empty())
+    });
+    if let Some(file) = tl_schema {
         if !Path::new(&file).exists() {
             panic!(
                 "The TL schema {file} of TDLib {version} from the tl_schema \
@@ -121,7 +137,8 @@ fn copy_local_tdlib() {
 /// - Windows aarch64
 /// - MacOS x86_64
 /// - MacOS aarch64
-fn generic_build() {
+#[allow(unused_variables)]
+fn generic_build(lib_version: &str) {
     let out_dir = env::var("OUT_DIR").unwrap();
     let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap();
     let prefix = format!("{out_dir}/tdlib");
@@ -130,8 +147,8 @@ fn generic_build() {
     #[cfg(not(feature = "static"))]
     let dynamic_lib_path = match target_os.as_str() {
         "android" => format!("{lib_dir}/libtdjson.so"),
-        "linux" => format!("{lib_dir}/libtdjson.so.{TDLIB_VERSION}"),
-        "macos" => format!("{lib_dir}/libtdjson.{TDLIB_VERSION}.dylib"),
+        "linux" => format!("{lib_dir}/libtdjson.so.{lib_version}"),
+        "macos" => format!("{lib_dir}/libtdjson.{lib_version}.dylib"),
         "windows" => format!(r"{lib_dir}\tdjson.lib"),
         _ => panic!("Unsupported target OS: {target_os}"),
     };
@@ -334,8 +351,19 @@ fn main() -> std::io::Result<()> {
         .unwrap()
         .get_by_name("tdjson")
         .map(|lib| lib.version.clone());
-    #[cfg(not(feature = "pkg-config"))]
-    let tdjson_version: Option<String> = None;
+    #[cfg(feature = "pkg-config")]
+    let tl_schema: Option<String> = None;
+    // The version and the schema of the TDLib in LOCAL_TDLIB_PATH
+    #[cfg(feature = "local-tdlib")]
+    let local_info = local_tdlib::detect(Path::new(
+        &env::var("LOCAL_TDLIB_PATH").expect(
+            "The LOCAL_TDLIB_PATH env variable must be set to the path of the tdlib folder",
+        ),
+    ));
+    #[cfg(feature = "local-tdlib")]
+    let (tdjson_version, tl_schema) = (local_info.version, local_info.tl_schema);
+    #[cfg(not(any(feature = "pkg-config", feature = "local-tdlib")))]
+    let (tdjson_version, tl_schema): (Option<String>, Option<String>) = (None, None);
 
     // Prevent linking libraries to avoid documentation failure
     #[cfg(not(feature = "docs"))]
@@ -348,14 +376,16 @@ fn main() -> std::io::Result<()> {
         #[cfg(feature = "local-tdlib")]
         copy_local_tdlib();
 
-        #[cfg(any(feature = "download-tdlib", feature = "local-tdlib"))]
-        generic_build();
+        #[cfg(feature = "download-tdlib")]
+        generic_build(TDLIB_VERSION);
+        #[cfg(feature = "local-tdlib")]
+        generic_build(tdjson_version.as_deref().unwrap_or(TDLIB_VERSION));
     }
 
     let out_dir = env::var("OUT_DIR").unwrap();
 
     println!("cargo:rerun-if-env-changed=TDLIB_RS_TL_FILE");
-    let tl_file = tl_file(tdjson_version.as_deref());
+    let tl_file = tl_file(tdjson_version.as_deref(), tl_schema);
     println!("cargo:rerun-if-changed={tl_file}");
     println!("cargo:warning=tdlib-rs: generating the API from {tl_file}");
     let definitions = load_tl(&tl_file)?;

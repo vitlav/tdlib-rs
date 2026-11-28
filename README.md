@@ -71,7 +71,7 @@ fn main() {
 
 ### local-tdlib
 
-`local-tdlib` require you to have the `tdlib` (version 1.8.61) compiled and installed on your system, and the following variables exported, for example in the `.bashrc` file:
+`local-tdlib` require you to have the `tdlib` compiled and installed in a prefix (for example with `cmake --install`), and the following variables exported, for example in the `.bashrc` file:
 
 ```sh
 # The path to the tdlib folder
@@ -94,6 +94,12 @@ fn main() {
     tdlib_rs::build::build(None);
 }
 ```
+
+The JSON interface of TDLib changes between versions, so the API is generated from the TL schema of the TDLib in `LOCAL_TDLIB_PATH`.
+Its version is read from `lib/pkgconfig/tdjson.pc` (`Version`) or from `lib/cmake/Td/TdConfigVersion.cmake`,
+and the schema is chosen in the same order as with `pkg-config`: the `TDLIB_RS_TL_FILE` environment variable,
+the `tl_schema` variable of `tdjson.pc`, the bundled `tl/api_<version>.tl`, else the build fails.
+If the version cannot be found, the bundled `tl/api.tl` is used and the build prints a warning.
 
 ### pkg-config
 
