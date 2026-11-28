@@ -368,7 +368,18 @@ fn main() -> std::io::Result<()> {
     #[cfg(not(feature = "docs"))]
     {
         #[cfg(feature = "download-tdlib")]
-        download_tdlib();
+        {
+            if env::var("TDLIB_RS_TL_FILE").is_ok() {
+                println!(
+                    "cargo:warning=tdlib-rs: download-tdlib provides the prebuilt TDLib \
+                     {TDLIB_VERSION}, but TDLIB_RS_TL_FILE overrides the schema; the API will \
+                     not match the downloaded library unless it is the schema of \
+                     TDLib {TDLIB_VERSION}. For a newer TDLib use the local-tdlib or \
+                     pkg-config feature"
+                );
+            }
+            download_tdlib();
+        }
 
         // It requires the following variable to be set:
         // - export LOCAL_TDLIB_PATH=$HOME/lib/tdlib
