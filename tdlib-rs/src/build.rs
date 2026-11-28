@@ -4,6 +4,10 @@
 //! - `pkg-config`
 //! - `download-tdlib`
 
+#[cfg(feature = "local-tdlib")]
+#[path = "local_tdlib.rs"]
+mod local_tdlib;
+
 #[allow(dead_code)]
 #[cfg(not(any(feature = "docs", feature = "pkg-config")))]
 const TDLIB_VERSION: &str = "1.8.61";
@@ -131,7 +135,8 @@ fn download_tdlib() {
 /// If the tdlib library is not found at the specified path, the function will panic.
 ///
 /// The function will panic if the tdlib library is not found at the specified path.
-fn generic_build(lib_path: Option<String>) {
+#[allow(unused_variables)]
+fn generic_build(lib_path: Option<String>, lib_version: &str) {
     let target_os = std::env::var("CARGO_CFG_TARGET_OS").unwrap();
     let correct_lib_path: String;
     match lib_path {
@@ -152,8 +157,8 @@ fn generic_build(lib_path: Option<String>) {
     #[cfg(not(feature = "static"))]
     let dynamic_lib_path = match target_os.as_str() {
         "android" => format!("{lib_dir}/libtdjson.so"),
-        "linux" => format!("{lib_dir}/libtdjson.so.{TDLIB_VERSION}"),
-        "macos" => format!("{lib_dir}/libtdjson.{TDLIB_VERSION}.dylib"),
+        "linux" => format!("{lib_dir}/libtdjson.so.{lib_version}"),
+        "macos" => format!("{lib_dir}/libtdjson.{lib_version}.dylib"),
         "windows" => format!(r"{lib_dir}\tdjson.lib"),
         _ => panic!("Unsupported target OS: {target_os}"),
     };
@@ -447,7 +452,7 @@ pub fn build_download_tdlib(dest_path: Option<String>) {
             )
             .unwrap();
         }
-        generic_build(dest_path);
+        generic_build(dest_path, TDLIB_VERSION);
     }
 }
 #[cfg(any(feature = "local-tdlib", feature = "docs"))]
@@ -496,7 +501,9 @@ pub fn build_local_tdlib() {
     {
         // copy_local_tdlib();
         let path = std::env::var("LOCAL_TDLIB_PATH").unwrap();
-        generic_build(Some(path));
+        let info = local_tdlib::detect(std::path::Path::new(&path));
+        let version = info.version.as_deref().unwrap_or(TDLIB_VERSION);
+        generic_build(Some(path), version);
     }
 }
 
