@@ -70,8 +70,11 @@ fn main() {
 ```
 
 The prebuilt TDLib of `download-tdlib` is always the version above, with its bundled `tl/api.tl`.
-Prebuilt libraries of newer TDLib versions are not published; if your code needs a newer TDLib,
-build it from source and use `local-tdlib` or `pkg-config`, which generate the API from the schema of that TDLib.
+It is downloaded from `https://github.com/FedericoBruzzone/tdlib-rs/releases/download/v<crate version>/`;
+set the `TDLIB_RS_DOWNLOAD_URL` environment variable to another base URL of the same layout
+(for example the releases of a fork) to download the archives from there.
+If your code needs another TDLib version, build it from source and use `local-tdlib` or `pkg-config`,
+which generate the API from the schema of that TDLib.
 With `download-tdlib` the build warns if `TDLIB_RS_TL_FILE` overrides the schema, as it then does not match the downloaded library.
 
 ### local-tdlib

@@ -19,6 +19,10 @@ use tdlib_rs_parser::tl::Definition;
 #[path = "src/local_tdlib.rs"]
 mod local_tdlib;
 
+/// The default base URL of the releases with the prebuilt TDLib, overridden by `TDLIB_RS_DOWNLOAD_URL`.
+#[cfg(feature = "download-tdlib")]
+const DEFAULT_DOWNLOAD_URL: &str = "https://github.com/FedericoBruzzone/tdlib-rs/releases/download";
+
 #[allow(dead_code)]
 #[cfg(not(any(feature = "docs", feature = "pkg-config")))]
 /// The version of the TDLib library.
@@ -253,7 +257,8 @@ fn generic_build(lib_version: &str) {
 
 #[cfg(feature = "download-tdlib")]
 fn download_tdlib() {
-    let base_url = "https://github.com/FedericoBruzzone/tdlib-rs/releases/download";
+    let base_url = env::var("TDLIB_RS_DOWNLOAD_URL").unwrap_or_else(|_| DEFAULT_DOWNLOAD_URL.to_string());
+    let base_url = base_url.trim_end_matches('/');
     let url = format!(
         "{}/v{}/tdlib-{}-{}-{}.zip",
         base_url,
@@ -338,6 +343,8 @@ fn main() -> std::io::Result<()> {
     );
 
     println!("cargo:rerun-if-changed=build.rs");
+    #[cfg(feature = "download-tdlib")]
+    println!("cargo:rerun-if-env-changed=TDLIB_RS_DOWNLOAD_URL");
 
     #[cfg(feature = "local-tdlib")]
     println!("cargo:rerun-if-env-changed=LOCAL_TDLIB_PATH");

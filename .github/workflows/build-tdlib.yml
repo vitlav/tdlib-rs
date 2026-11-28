@@ -2,6 +2,11 @@ name: Build TDLib
 
 on:
     workflow_dispatch:
+        inputs:
+            release_tag:
+                description: "Attach the built TDLib archives to the release with this tag (for example v1.5.0), creating it if needed; empty to only build"
+                required: false
+                default: ""
     workflow_call:
 
 env:
@@ -369,3 +374,25 @@ jobs:
                   name: ${{ steps.cache-tdlib-restore.outputs.cache-primary-key }}
                   path: ./td/tdlib/
                   overwrite: true
+
+    release-assets:
+        # Used only by a manual run with the release_tag input (a fork serving its own TDLib builds
+        # through TDLIB_RS_DOWNLOAD_URL); the CD workflow creates the release itself.
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag != '' }}
+        needs: [build-linux, build-macos, build-windows, build-android]
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        env:
+            GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            REPO: ${{ github.repository }}
+            RELEASE_TAG: ${{ inputs.release_tag }}
+        steps:
+            - name: Download artifacts
+              run: gh run download ${{ github.run_id }} -R $REPO
+            - name: Zip artifacts
+              run: find * -maxdepth 0 -type d -execdir mv '{}' tdlib \; -execdir zip -r -m -6 '{}.zip' 'tdlib' \;
+            - name: Create or update release
+              run: |
+                  gh release view $RELEASE_TAG -R $REPO || gh release create $RELEASE_TAG -R $REPO --title $RELEASE_TAG --notes "Prebuilt TDLib ${{ env.TDLIB_VERSION }}"
+                  gh release upload $RELEASE_TAG -R $REPO --clobber ./*.zip
