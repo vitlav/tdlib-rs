@@ -7,6 +7,10 @@
 #[allow(dead_code)]
 #[cfg(not(any(feature = "docs", feature = "pkg-config")))]
 const TDLIB_VERSION: &str = "1.8.61";
+/// The default base URL of the releases with the prebuilt TDLib, overridden by the
+/// `TDLIB_RS_DOWNLOAD_URL` environment variable.
+#[cfg(feature = "download-tdlib")]
+const DEFAULT_DOWNLOAD_URL: &str = "https://github.com/FedericoBruzzone/tdlib-rs/releases/download";
 #[cfg(feature = "download-tdlib")]
 const TDLIB_CARGO_PKG_VERSION: &str = "1.4.0";
 
@@ -48,7 +52,9 @@ fn copy_dir_all(
 ///
 /// If the OS or architecture is not supported, the function will panic.
 fn download_tdlib() {
-    let base_url = "https://github.com/FedericoBruzzone/tdlib-rs/releases/download";
+    let base_url =
+        std::env::var("TDLIB_RS_DOWNLOAD_URL").unwrap_or_else(|_| DEFAULT_DOWNLOAD_URL.to_string());
+    let base_url = base_url.trim_end_matches('/');
     let url = format!(
         "{}/v{}/tdlib-{}-{}-{}.zip",
         base_url,
@@ -344,6 +350,8 @@ pub fn check_features() {
 pub fn set_rerun_if() {
     #[cfg(feature = "local-tdlib")]
     println!("cargo:rerun-if-env-changed=LOCAL_TDLIB_PATH");
+    #[cfg(feature = "download-tdlib")]
+    println!("cargo:rerun-if-env-changed=TDLIB_RS_DOWNLOAD_URL");
 
     println!("cargo:rerun-if-changed=build.rs");
 }

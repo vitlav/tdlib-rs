@@ -69,6 +69,10 @@ fn main() {
 }
 ```
 
+The prebuilt TDLib is downloaded from `https://github.com/FedericoBruzzone/tdlib-rs/releases/download/v<crate version>/`;
+set the `TDLIB_RS_DOWNLOAD_URL` environment variable to another base URL of the same layout
+(for example the releases of a fork) to download the archives from there.
+
 ### local-tdlib
 
 `local-tdlib` require you to have the `tdlib` (version 1.8.61) compiled and installed on your system, and the following variables exported, for example in the `.bashrc` file:
