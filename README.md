@@ -43,7 +43,7 @@ We compile it in the CI and we upload the artifacts to the GitHub releases, so w
 
 It's mainly created for using it in the [tgt](https://github.com/FedericoBruzzone/tgt) client, but it should work also for any other Rust project.
 
-Current supported TDLib version: [1.8.61](https://github.com/tdlib/td/commit/11e254af695060d8890024dd7faa1cc2d6685ef8).
+Current supported TDLib version: [1.8.71](https://github.com/tdlib/td/commit/f10611ee1f03f91ddae8185483a1ccfd3d664668).
 
 ## Cargo features
 
@@ -125,7 +125,7 @@ fn main() {
 }
 ```
 
-remember to have the `tdlib` (version 1.8.61) compiled on your system, and the following variables exported, for example in the `.bashrc` file:
+remember to have the `tdlib` (version 1.8.71) compiled on your system, and the following variables exported, for example in the `.bashrc` file:
 
 ```sh
 # pkg-config configuration
