@@ -15,7 +15,7 @@ readme = "README.md"
 features = ["docs", "bots-only-api"]
 
 [package.metadata.system-deps]
-tdjson = "1.8.61"
+tdjson = "1.8.19"
 
 [features]
 # The default feature build the library using the local tdlib library
@@ -29,7 +29,7 @@ docs = []
 # This feature is used to build the library using the tdlib library installed in the system
 local-tdlib = []
 # This feature is used to build the library using pkg-config
-pkg-config = ["dep:system-deps"]
+pkg-config = ["dep:system-deps", "dep:pkg-config"]
 # This feature is used to build the library using the tdlib library downloaded from github
 download-tdlib = ["dep:ureq", "dep:zip"]
 
@@ -49,6 +49,7 @@ dirs = "6"
 tdlib-rs-gen = { workspace = true }
 tdlib-rs-parser = { workspace = true }
 system-deps = { version = "7", optional = true }
+pkg-config = { version = "0.3", optional = true }
 ureq = { version = "3", optional = true }
 zip = { version = "8", optional = true }
 

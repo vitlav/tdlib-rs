@@ -38,6 +38,47 @@ fn load_tl(file: &str) -> std::io::Result<Vec<Definition>> {
         .collect())
 }
 
+/// Select the TL schema matching the TDLib the crate is linked with.
+///
+/// The JSON interface of TDLib is not stable between versions, so the
+/// generated API has to match the schema of the linked library exactly.
+/// The schema is chosen in the following order:
+/// - the file in the `TDLIB_RS_TL_FILE` environment variable;
+/// - for the system TDLib found with pkg-config, the file in the
+///   `tl_schema` variable of the `tdjson` package, if the package sets it,
+///   or else the bundled `tl/api_<tdjson version>.tl`;
+/// - the bundled `tl/api.tl` of the TDLib version the crate is released
+///   with, when TDLib is downloaded or provided locally.
+fn tl_file(tdjson_version: Option<&str>) -> String {
+    if let Ok(file) = env::var("TDLIB_RS_TL_FILE") {
+        return file;
+    }
+    let Some(version) = tdjson_version else {
+        return "tl/api.tl".to_string();
+    };
+    #[cfg(feature = "pkg-config")]
+    if let Ok(file) = pkg_config::get_variable("tdjson", "tl_schema")
+        && !file.is_empty()
+    {
+        if !Path::new(&file).exists() {
+            panic!(
+                "The TL schema {file} of TDLib {version} from the tl_schema \
+                 variable of the tdjson pkg-config package does not exist"
+            );
+        }
+        return file;
+    }
+    let file = format!("tl/api_{version}.tl");
+    if !Path::new(&file).exists() {
+        panic!(
+            "No TL schema for TDLib {version}: the tdjson pkg-config package \
+             has no tl_schema variable and {file} is not bundled; set \
+             TDLIB_RS_TL_FILE to td/generate/scheme/td_api.tl of that TDLib version"
+        );
+    }
+    file
+}
+
 #[cfg(feature = "local-tdlib")]
 /// Copy all files from a directory to another.
 fn copy_dir_all(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std::io::Result<()> {
@@ -284,15 +325,21 @@ fn main() -> std::io::Result<()> {
     #[cfg(feature = "local-tdlib")]
     println!("cargo:rerun-if-env-changed=LOCAL_TDLIB_PATH");
 
+    // It requires the following variables to be set:
+    // - export PKG_CONFIG_PATH=$HOME/lib/tdlib/lib/pkgconfig/:$PKG_CONFIG_PATH
+    // - export LD_LIBRARY_PATH=$HOME/lib/tdlib/lib/:$LD_LIBRARY_PATH
+    #[cfg(feature = "pkg-config")]
+    let tdjson_version = system_deps::Config::new()
+        .probe()
+        .unwrap()
+        .get_by_name("tdjson")
+        .map(|lib| lib.version.clone());
+    #[cfg(not(feature = "pkg-config"))]
+    let tdjson_version: Option<String> = None;
+
     // Prevent linking libraries to avoid documentation failure
     #[cfg(not(feature = "docs"))]
     {
-        // It requires the following variables to be set:
-        // - export PKG_CONFIG_PATH=$HOME/lib/tdlib/lib/pkgconfig/:$PKG_CONFIG_PATH
-        // - export LD_LIBRARY_PATH=$HOME/lib/tdlib/lib/:$LD_LIBRARY_PATH
-        #[cfg(feature = "pkg-config")]
-        system_deps::Config::new().probe().unwrap();
-
         #[cfg(feature = "download-tdlib")]
         download_tdlib();
 
@@ -307,7 +354,11 @@ fn main() -> std::io::Result<()> {
 
     let out_dir = env::var("OUT_DIR").unwrap();
 
-    let definitions = load_tl("tl/api.tl")?;
+    println!("cargo:rerun-if-env-changed=TDLIB_RS_TL_FILE");
+    let tl_file = tl_file(tdjson_version.as_deref());
+    println!("cargo:rerun-if-changed={tl_file}");
+    println!("cargo:warning=tdlib-rs: generating the API from {tl_file}");
+    let definitions = load_tl(&tl_file)?;
 
     let mut file = BufWriter::new(File::create(Path::new(&out_dir).join("generated.rs"))?);
 

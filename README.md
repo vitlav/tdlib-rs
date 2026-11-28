@@ -124,6 +124,12 @@ export PKG_CONFIG_PATH=$HOME/lib/tdlib/lib/pkgconfig/:$PKG_CONFIG_PATH
 export LD_LIBRARY_PATH=$HOME/lib/tdlib/lib/:$LD_LIBRARY_PATH
 ```
 
+The JSON interface of TDLib changes between versions, so the API is generated from the TL schema of the system `tdlib`:
+the file in the `tl_schema` variable of the `tdjson` pkg-config package (`pkg-config --variable=tl_schema tdjson`), if set,
+or else the bundled `tl/api_<version>.tl` for the found `tdjson` version.
+The build fails if neither exists; the `TDLIB_RS_TL_FILE` environment variable overrides the schema
+(`td/generate/scheme/td_api.tl` of the installed TDLib version).
+
 ### docs
 
 This feature skip the linking of the library and only generate the code of `generated.rs`.
