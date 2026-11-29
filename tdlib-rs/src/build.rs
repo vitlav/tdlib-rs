@@ -287,6 +287,8 @@ fn generic_build(lib_path: Option<String>, lib_version: &str) {
             println!("cargo:rustc-link-lib=psapi");
             println!("cargo:rustc-link-lib=Normaliz");
             println!("cargo:rustc-link-lib=Crypt32");
+            // AcceptEx of td::ServerSocketFd
+            println!("cargo:rustc-link-lib=Mswsock");
         } else {
             panic!("Unsupported target OS: {target_os}");
         }
