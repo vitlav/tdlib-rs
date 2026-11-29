@@ -19,7 +19,10 @@ use tdlib_rs_parser::tl::Definition;
 #[path = "src/local_tdlib.rs"]
 mod local_tdlib;
 
-#[cfg(all(feature = "static", any(feature = "download-tdlib", feature = "local-tdlib")))]
+#[cfg(all(
+    feature = "static",
+    any(feature = "download-tdlib", feature = "local-tdlib")
+))]
 #[path = "src/external_libs.rs"]
 mod external_libs;
 
@@ -253,7 +256,8 @@ fn generic_build(lib_version: &str) {
 
 #[cfg(feature = "download-tdlib")]
 fn download_tdlib() {
-    let base_url = env::var("TDLIB_RS_DOWNLOAD_URL").unwrap_or_else(|_| DEFAULT_DOWNLOAD_URL.to_string());
+    let base_url =
+        env::var("TDLIB_RS_DOWNLOAD_URL").unwrap_or_else(|_| DEFAULT_DOWNLOAD_URL.to_string());
     let base_url = base_url.trim_end_matches('/');
     let url = format!(
         "{}/v{}/tdlib-{}-{}-{}.zip",
@@ -365,11 +369,10 @@ fn main() -> std::io::Result<()> {
     let tl_schema: Option<String> = None;
     // The version and the schema of the TDLib in LOCAL_TDLIB_PATH
     #[cfg(feature = "local-tdlib")]
-    let local_info = local_tdlib::detect(Path::new(
-        &env::var("LOCAL_TDLIB_PATH").expect(
+    let local_info =
+        local_tdlib::detect(Path::new(&env::var("LOCAL_TDLIB_PATH").expect(
             "The LOCAL_TDLIB_PATH env variable must be set to the path of the tdlib folder",
-        ),
-    ));
+        )));
     #[cfg(feature = "local-tdlib")]
     let (tdjson_version, tl_schema) = (local_info.version, local_info.tl_schema);
     #[cfg(not(any(feature = "pkg-config", feature = "local-tdlib")))]

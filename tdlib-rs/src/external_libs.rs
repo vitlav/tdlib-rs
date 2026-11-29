@@ -79,7 +79,11 @@ pub fn link(target_os: &str, lib_dir: &str) {
         ]
     };
     // The system libraries are searched with pkg-config, which Windows does not have.
-    let mode = if target_os == "windows" { Mode::Static } else { mode() };
+    let mode = if target_os == "windows" {
+        Mode::Static
+    } else {
+        mode()
+    };
 
     for external in externals {
         let missing: Vec<String> = external

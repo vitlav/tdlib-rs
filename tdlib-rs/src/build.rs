@@ -8,7 +8,10 @@
 #[path = "local_tdlib.rs"]
 mod local_tdlib;
 
-#[cfg(all(feature = "static", any(feature = "download-tdlib", feature = "local-tdlib")))]
+#[cfg(all(
+    feature = "static",
+    any(feature = "download-tdlib", feature = "local-tdlib")
+))]
 #[path = "external_libs.rs"]
 mod external_libs;
 
@@ -60,8 +63,8 @@ fn copy_dir_all(
 ///
 /// If the OS or architecture is not supported, the function will panic.
 fn download_tdlib() {
-    let base_url = std::env::var("TDLIB_RS_DOWNLOAD_URL")
-        .unwrap_or_else(|_| DEFAULT_DOWNLOAD_URL.to_string());
+    let base_url =
+        std::env::var("TDLIB_RS_DOWNLOAD_URL").unwrap_or_else(|_| DEFAULT_DOWNLOAD_URL.to_string());
     let base_url = base_url.trim_end_matches('/');
     let url = format!(
         "{}/v{}/tdlib-{}-{}-{}.zip",
