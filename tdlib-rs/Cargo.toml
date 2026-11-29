@@ -21,7 +21,7 @@ tdjson = "1.8.19"
 # The default feature build the library using the local tdlib library
 default = []
 # This feature is used to build the library by statically linking tdjson
-static = []
+static = ["dep:pkg-config"]
 # This feature is used to enable the functions only available to the Telegram bots
 bots-only-api = []
 # This feature is used to build the documentation preventing linking to the tdjson library
@@ -41,6 +41,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_with = "3"
 system-deps = { version = "7", optional = true }
+pkg-config = { version = "0.3", optional = true }
 ureq = { version = "3", optional = true }
 zip = { version = "8", optional = true }
 dirs = "6"

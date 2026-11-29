@@ -160,6 +160,11 @@ Use it together with `download-tdlib` or `local-tdlib`:
 tdlib-rs = { version = "...", features = ["download-tdlib", "static"] }
 ```
 
+Only TDLib (`libtd*.a`) is linked statically. OpenSSL and zlib are linked statically too when the TDLib prefix has
+`libssl.a`, `libcrypto.a` and `libz.a`; otherwise the shared libraries of the system are found with `pkg-config`
+(the packages `openssl` and `zlib`). The `TDLIB_RS_STATIC_DEPS` environment variable chooses the mode:
+`auto` (default), `static` (the static libraries of the prefix only) or `system` (the system libraries only).
+
 ### bots-only-api
 
 This feature enable the generation of the functions only used by Telegram bots.
