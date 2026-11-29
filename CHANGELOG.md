@@ -12,6 +12,8 @@ Here we write upgrading notes for brands. It's a team effort to make them as str
 
 ### Changed
 
+- The `static` feature links only TDLib statically; OpenSSL and zlib are the shared libraries of the system (found with pkg-config) when the TDLib prefix has no static ones, `TDLIB_RS_STATIC_DEPS` forces a mode
+
 ### Fixed
 
 ## [1.4.0] - 2026-04-12

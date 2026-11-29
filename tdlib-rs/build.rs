@@ -15,6 +15,13 @@ use tdlib_rs_gen::generate_rust_code;
 use tdlib_rs_parser::parse_tl_file;
 use tdlib_rs_parser::tl::Definition;
 
+#[cfg(all(
+    feature = "static",
+    any(feature = "download-tdlib", feature = "local-tdlib")
+))]
+#[path = "src/external_libs.rs"]
+mod external_libs;
+
 #[allow(dead_code)]
 #[cfg(not(any(feature = "docs", feature = "pkg-config")))]
 /// The version of the TDLib library.
@@ -112,18 +119,7 @@ fn generic_build() {
     ];
 
     #[cfg(feature = "static")]
-    let static_libs_external = if target_os == "windows" {
-        ["libssl", "libcrypto", "zlib"]
-    } else {
-        ["ssl", "crypto", "z"]
-    };
-
-    #[cfg(feature = "static")]
-    let all_static_libs: Vec<String> = static_libs
-        .iter()
-        .map(|name| name.to_string())
-        .chain(static_libs_external.iter().map(|name| name.to_string()))
-        .collect();
+    let all_static_libs: Vec<String> = static_libs.iter().map(|name| name.to_string()).collect();
 
     #[cfg(feature = "static")]
     let missing_static_libs: Vec<String> = all_static_libs
@@ -168,6 +164,8 @@ fn generic_build() {
     for link_name in &all_static_libs {
         println!("cargo:rustc-link-lib=static={link_name}");
     }
+    #[cfg(feature = "static")]
+    external_libs::link(&target_os, &lib_dir);
     #[cfg(feature = "static")]
     {
         // Link C++ standard library for static tdlib
