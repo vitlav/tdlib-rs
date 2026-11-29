@@ -9,6 +9,10 @@
 //! - `static`: the static libraries of the TDLib prefix only, panic if one is missing;
 //! - `system`: the shared libraries of the system, found with pkg-config.
 //!
+//! The C++ standard library that TDLib was built with is linked too: `TDLIB_RS_CXX_STDLIB` is
+//! `c++` (LLVM libc++, the one of the prebuilt TDLib) or `stdc++` (GNU libstdc++). By default it is
+//! found from the symbols in `libtdutils.a`.
+//!
 //! This file is shared by `build.rs` of the crate and by the `build` module.
 
 use std::path::Path;
@@ -111,5 +115,26 @@ fn link_system(package: &str) {
             "no static {package} in the TDLib prefix, and the system {package} is not found with \
              pkg-config: {err}"
         );
+    }
+}
+
+/// The C++ standard library libraries to link with the static TDLib in `lib_dir`.
+pub fn cxx_stdlib(target_os: &str, lib_dir: &str) -> Vec<&'static str> {
+    println!("cargo:rerun-if-env-changed=TDLIB_RS_CXX_STDLIB");
+    let libc_plus_plus = vec!["c++", "c++abi"];
+    match std::env::var("TDLIB_RS_CXX_STDLIB").as_deref() {
+        Ok("c++") => return libc_plus_plus,
+        Ok("stdc++") => return vec!["stdc++"],
+        Err(_) | Ok("") | Ok("auto") => {}
+        Ok(other) => panic!("TDLIB_RS_CXX_STDLIB must be c++ or stdc++, not {other}"),
+    }
+    // The symbols of the standard library in the C++ names are in the namespace `std::__1`
+    // with libc++, and in `std` with libstdc++.
+    let tdutils = std::fs::read(static_path(target_os, lib_dir, "tdutils")).unwrap_or_default();
+    let is_libc_plus_plus = tdutils.windows(7).any(|window| window == b"NSt3__1");
+    if target_os == "linux" && !tdutils.is_empty() && !is_libc_plus_plus {
+        vec!["stdc++"]
+    } else {
+        libc_plus_plus
     }
 }

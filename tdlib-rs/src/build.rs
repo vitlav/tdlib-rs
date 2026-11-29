@@ -265,8 +265,9 @@ fn generic_build(lib_path: Option<String>) {
     {
         // Link C++ standard library for static tdlib
         if target_os == "linux" || target_os == "macos" {
-            println!("cargo:rustc-link-lib=c++");
-            println!("cargo:rustc-link-lib=c++abi");
+            for name in external_libs::cxx_stdlib(&target_os, &lib_dir) {
+                println!("cargo:rustc-link-lib={name}");
+            }
         } else if target_os == "android" {
             println!("cargo:rustc-link-lib=static=c++_static");
         } else if target_os == "windows" {
