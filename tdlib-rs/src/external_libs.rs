@@ -52,6 +52,16 @@ fn static_path(target_os: &str, lib_dir: &str, name: &str) -> String {
     }
 }
 
+/// The static zlib in the Windows TDLib prefix: `zlib.lib` of the older vcpkg, `libzs.lib` of
+/// the newer one (its zlib names the shared library `libz.dll`).
+fn windows_zlib(lib_dir: &str) -> &'static [&'static str] {
+    if Path::new(&static_path("windows", lib_dir, "libzs")).exists() {
+        &["libzs"]
+    } else {
+        &["zlib"]
+    }
+}
+
 /// Print the cargo directives to link the libraries OpenSSL and zlib that the static TDLib in
 /// `lib_dir` depends on.
 pub fn link(target_os: &str, lib_dir: &str) {
@@ -63,7 +73,7 @@ pub fn link(target_os: &str, lib_dir: &str) {
             },
             External {
                 package: "zlib",
-                libs: &["zlib"],
+                libs: windows_zlib(lib_dir),
             },
         ]
     } else {

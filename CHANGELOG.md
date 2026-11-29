@@ -19,6 +19,8 @@ Here we write upgrading notes for brands. It's a team effort to make them as str
 
 ### Fixed
 
+- The `static` feature on Windows links `libzs.lib`, the static zlib of the newer vcpkg, when the TDLib prefix has no `zlib.lib`
+
 ## [1.5.0] - 2026-11-29
 
 ### Added
