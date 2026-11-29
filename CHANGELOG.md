@@ -16,6 +16,7 @@ Here we write upgrading notes for brands. It's a team effort to make them as str
 
 - The `static` feature links only TDLib statically; OpenSSL and zlib are the shared libraries of the system (found with pkg-config) when the TDLib prefix has no static ones, `TDLIB_RS_STATIC_DEPS` forces a mode
 - The `static` feature links the C++ standard library TDLib was built with (libc++ or libstdc++, found from `libtdutils.a`, or `TDLIB_RS_CXX_STDLIB`)
+- The prebuilt Linux TDLib is built with GCC and libstdc++, so it does not need libc++ and libunwind on the system
 
 ### Fixed
 
