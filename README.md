@@ -145,8 +145,9 @@ Only TDLib (`libtd*.a`) is linked statically. OpenSSL and zlib are linked static
 (the packages `openssl` and `zlib`). The `TDLIB_RS_STATIC_DEPS` environment variable chooses the mode:
 `auto` (default), `static` (the static libraries of the prefix only) or `system` (the system libraries only).
 
-The C++ standard library of the static TDLib is found from the symbols in `libtdutils.a`: libc++ (`c++`, the one of
-the prebuilt TDLib) or libstdc++ (`stdc++`, TDLib built with GCC); the `TDLIB_RS_CXX_STDLIB` environment variable sets it.
+The C++ standard library of the static TDLib is found from the symbols in `libtdutils.a`: libstdc++ (`stdc++`, TDLib
+built with GCC, as the prebuilt Linux TDLib) or libc++ (`c++`, TDLib built with clang and libc++, as the prebuilt macOS
+TDLib); the `TDLIB_RS_CXX_STDLIB` environment variable sets it.
 
 ### bots-only-api
 

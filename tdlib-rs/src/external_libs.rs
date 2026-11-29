@@ -10,8 +10,8 @@
 //! - `system`: the shared libraries of the system, found with pkg-config.
 //!
 //! The C++ standard library that TDLib was built with is linked too: `TDLIB_RS_CXX_STDLIB` is
-//! `c++` (LLVM libc++, the one of the prebuilt TDLib) or `stdc++` (GNU libstdc++). By default it is
-//! found from the symbols in `libtdutils.a`.
+//! `stdc++` (GNU libstdc++, the one of the prebuilt Linux TDLib) or `c++` (LLVM libc++, the one of
+//! the prebuilt macOS TDLib). By default it is found from the symbols in `libtdutils.a`.
 //!
 //! This file is shared by `build.rs` of the crate and by the `build` module.
 
