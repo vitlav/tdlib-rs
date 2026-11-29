@@ -24,13 +24,14 @@ jobs:
               uses: actions/cache/restore@v4
               with:
                   path: td/tdlib
-                  key: tdlib-${{ env.TDLIB_VERSION }}-linux-${{ runner.arch == 'ARM64' && 'aarch64' || 'x86_64' }}
+                  # The compiler is in the key, so that a cached TDLib of another compiler is not taken
+                  key: tdlib-${{ env.TDLIB_VERSION }}-linux-${{ runner.arch == 'ARM64' && 'aarch64' || 'x86_64' }}-gcc
             - name: Setup ccache
               if: steps.cache-tdlib-restore.outputs.cache-hit != 'true'
               uses: hendrikmuhs/ccache-action@v1.2
               with:
                 create-symlink: true
-                key: ccache-linux-${{ runner.arch == 'ARM64' && 'aarch64' || 'x86_64' }}-${{ env.TDLIB_COMMIT }}
+                key: ccache-linux-${{ runner.arch == 'ARM64' && 'aarch64' || 'x86_64' }}-gcc-${{ env.TDLIB_COMMIT }}
             - name: Build TDLib
               if: steps.cache-tdlib-restore.outputs.cache-hit != 'true'
               env:
@@ -39,22 +40,36 @@ jobs:
               run: |
                   sudo apt-get update
                   sudo apt-get -y upgrade
-                  sudo apt-get install make git zlib1g-dev libssl-dev gperf php-cli cmake clang-18 libc++-18-dev libc++abi-18-dev
+                  sudo apt-get install make git zlib1g-dev libssl-dev gperf php-cli cmake gcc g++
                   git clone https://github.com/tdlib/td.git
                   cd td
                   git checkout $TDLIB_COMMIT
                   rm -rf build
                   mkdir build
                   cd build
-                  CXXFLAGS="-stdlib=libc++" \
-                  CC=/usr/bin/clang-18 \
-                  CXX=/usr/bin/clang++-18 \
+                  # GCC and libstdc++: the TDLib does not need libc++ and libunwind on the system
+                  CC=/usr/bin/gcc \
+                  CXX=/usr/bin/g++ \
                   cmake -G Ninja -DCMAKE_BUILD_TYPE=Release \
                     -DCMAKE_INSTALL_PREFIX:PATH=../tdlib \
                     -DCMAKE_C_COMPILER_LAUNCHER=ccache \
                     -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
                     ..
-                  cmake --build . --target install --parallel
+                  # Split the largest source files, as the TDLib build instructions do for GCC,
+                  # so that the parallel build fits in the memory of the runner
+                  cmake --build . --target prepare_cross_compiling
+                  cd ..
+                  php SplitSource.php
+                  cd build
+                  cmake --build . --target install --parallel $(nproc)
+            - name: Check the TDLib dependencies
+              if: steps.cache-tdlib-restore.outputs.cache-hit != 'true'
+              run: |
+                  readelf -d ./td/tdlib/lib/libtdjson.so | grep NEEDED
+                  if readelf -d ./td/tdlib/lib/libtdjson.so | grep -E 'libc\+\+|libunwind'; then
+                    echo "libtdjson.so must not depend on libc++ or libunwind"
+                    exit 1
+                  fi
             - name: Copy OpenSSL and zlib static libraries
               if: steps.cache-tdlib-restore.outputs.cache-hit != 'true'
               run: |
@@ -70,7 +85,8 @@ jobs:
             - name: Upload artifact
               uses: actions/upload-artifact@v4
               with:
-                  name: ${{ steps.cache-tdlib-restore.outputs.cache-primary-key }}
+                  # The archive name that download-tdlib fetches, without the compiler of the cache key
+                  name: tdlib-${{ env.TDLIB_VERSION }}-linux-${{ runner.arch == 'ARM64' && 'aarch64' || 'x86_64' }}
                   path: ./td/tdlib/
                   overwrite: true
 
