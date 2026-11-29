@@ -168,6 +168,21 @@ Only TDLib (`libtd*.a`) is linked statically. OpenSSL and zlib are linked static
 The C++ standard library of the static TDLib is found from the symbols in `libtdutils.a`: libc++ (`c++`, the one of
 the prebuilt TDLib) or libstdc++ (`stdc++`, TDLib built with GCC); the `TDLIB_RS_CXX_STDLIB` environment variable sets it.
 
+### build-script
+
+The build script of a crate that calls `tdlib_rs::build::build` is linked with `tdlib-rs`, which links `tdjson`,
+so the build script cannot run (nor can `cargo clippy`) without `LD_LIBRARY_PATH` set to the TDLib directory
+(`local-tdlib`, `pkg-config`). Enable the `build-script` feature of `tdlib-rs` in `[build-dependencies]` only:
+`tdlib-rs` is then built without the API and without linking `tdjson`, and has only the `build` module.
+
+```toml
+[dependencies]
+tdlib-rs = { version = "...", features = ["local-tdlib"] }
+
+[build-dependencies]
+tdlib-rs = { version = "...", features = ["local-tdlib", "build-script"] }
+```
+
 ### bots-only-api
 
 This feature enable the generation of the functions only used by Telegram bots.

@@ -10,6 +10,8 @@ Here we write upgrading notes for brands. It's a team effort to make them as str
 
 ### Added
 
+- The `build-script` feature for `[build-dependencies]`: only the `build` module, no API and no linking of `tdjson`, so the build script does not need `LD_LIBRARY_PATH`
+
 ### Changed
 
 - The `static` feature links only TDLib statically; OpenSSL and zlib are the shared libraries of the system (found with pkg-config) when the TDLib prefix has no static ones, `TDLIB_RS_STATIC_DEPS` forces a mode

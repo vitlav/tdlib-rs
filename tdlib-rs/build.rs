@@ -321,6 +321,12 @@ fn download_tdlib() {
 }
 
 fn main() -> std::io::Result<()> {
+    // The build script of a crate uses only the `build` module: no API to generate and no tdjson
+    // to link, so that the build script does not need tdjson when it runs.
+    if cfg!(feature = "build-script") {
+        return Ok(());
+    }
+
     #[cfg(all(feature = "docs", feature = "pkg-config"))]
     compile_error!(
         "feature \"docs\" and feature \"pkg-config\" cannot be enabled at the same time"
