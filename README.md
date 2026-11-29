@@ -140,6 +140,21 @@ Use it together with `download-tdlib` or `local-tdlib`:
 tdlib-rs = { version = "...", features = ["download-tdlib", "static"] }
 ```
 
+### build-script
+
+The build script of a crate that calls `tdlib_rs::build::build` is linked with `tdlib-rs`, which links `tdjson`,
+so the build script cannot run (nor can `cargo clippy`) without `LD_LIBRARY_PATH` set to the TDLib directory
+(`local-tdlib`, `pkg-config`). Enable the `build-script` feature of `tdlib-rs` in `[build-dependencies]` only:
+`tdlib-rs` is then built without the API and without linking `tdjson`, and has only the `build` module.
+
+```toml
+[dependencies]
+tdlib-rs = { version = "...", features = ["local-tdlib"] }
+
+[build-dependencies]
+tdlib-rs = { version = "...", features = ["local-tdlib", "build-script"] }
+```
+
 ### bots-only-api
 
 This feature enable the generation of the functions only used by Telegram bots.

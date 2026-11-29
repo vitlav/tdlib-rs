@@ -30,6 +30,9 @@ docs = []
 local-tdlib = []
 # This feature is used to build the library using pkg-config
 pkg-config = ["dep:system-deps"]
+# This feature is for tdlib-rs in the `[build-dependencies]` of a crate that calls `tdlib_rs::build::build`
+# in its build script: it leaves only the `build` module, with no API and no linking of tdjson
+build-script = []
 # This feature is used to build the library using the tdlib library downloaded from github
 download-tdlib = ["dep:ureq", "dep:zip"]
 
