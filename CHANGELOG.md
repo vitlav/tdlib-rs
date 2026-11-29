@@ -10,9 +10,16 @@ Here we write upgrading notes for brands. It's a team effort to make them as str
 
 ### Added
 
+- Generate the API from the TL schema of the system TDLib (`pkg-config` feature) or of the TDLib in `LOCAL_TDLIB_PATH` (`local-tdlib` feature); the schema can be set with `TDLIB_RS_TL_FILE`
+- Bundled TL schemas of TDLib 1.8.19, 1.8.29, 1.8.52, 1.8.61, 1.8.65, 1.8.69, 1.8.70 and 1.8.71
+
 ### Changed
 
+- Bump TDLib to 1.8.71
+
 ### Fixed
+
+- Allow gifts without a background
 
 ## [1.4.0] - 2026-04-12
 
